@@ -10,10 +10,13 @@ Type=simple
 Restart=always
 RestartSec=30
 TimeoutStopSec=90
+SyslogIdentifier=neard
 
 ExecStart=/usr/bin/docker run \
   --name neard-mainnet \
   --rm \
+  --log-opt max-size=100m \
+  --log-opt max-file=3 \
   --network host \
   --user __NEARD_UID__:__NEARD_GID__ \
   --cap-drop=ALL \

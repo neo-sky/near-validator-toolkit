@@ -16,5 +16,15 @@ install -m 644 -o root -g root \
 logrotate --debug /etc/logrotate.d/near-city-nodes >/dev/null 2>&1 \
     || die "logrotate config rejected"
 
-log "OK cron + logrotate installed"
+log "INFO cap the journal and keep neard out of /var/log/syslog"
+install -D -m 644 -o root -g root \
+    "$REPO_DIR/templates/journald/cap.conf" \
+    /etc/systemd/journald.conf.d/cap.conf
+install -m 644 -o root -g root \
+    "$REPO_DIR/templates/rsyslog/30-neard.conf" \
+    /etc/rsyslog.d/30-neard.conf
+rsyslogd -N1 >/dev/null 2>&1 || die "rsyslog config rejected"
+systemctl restart systemd-journald rsyslog
+
+log "OK cron, logrotate and log caps installed"
 mark_phase_done
