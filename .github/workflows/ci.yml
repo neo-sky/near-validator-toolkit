@@ -18,6 +18,9 @@ jobs:
           done < <(git ls-files '*.sh')
           exit $fail
 
+      - name: Test registry readiness and upgrade alerts
+        run: bash tests/update-registry.sh
+
       - name: shellcheck
         uses: ludeeus/action-shellcheck@2.0.0
         with:

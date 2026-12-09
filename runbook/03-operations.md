@@ -22,6 +22,11 @@ sudo /opt/near-city-nodes/update-near.sh
 
 Output is mirrored to `/var/log/near-city-nodes/update.log`. Telegram messages fire on actual upgrade activity (build, restart, done) - silent on no-op `OK already on latest`.
 
+In pull mode, a release can appear on GitHub before its registry image is ready. The updater
+logs `WAIT-IMAGE` and retries on the next check. If that persists, check the toolkit's
+`publish-image` workflow for a delayed or failed build. Registry access errors and failed
+downloads still send a Telegram failure alert. Security release notices keep their existing timing.
+
 ## Restart neard manually
 
 ```bash

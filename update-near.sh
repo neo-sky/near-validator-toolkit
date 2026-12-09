@@ -177,6 +177,25 @@ prune_old_images() {
     echo "$removed"
 }
 
+check_pull_manifest() {
+    local tag="$1" src="${IMAGE_REGISTRY}/${IMAGE_NAME}:$1" error
+    if docker image inspect "${IMAGE_NAME}:$tag" >/dev/null 2>&1; then
+        return 0
+    fi
+    if error=$(docker manifest inspect "$src" 2>&1 >/dev/null); then
+        return 0
+    fi
+    case "$error" in
+        'manifest unknown'|'manifest unknown: manifest unknown'|"no such manifest: $src")
+            log "WAIT-IMAGE $src has not been published; retrying next check"
+            exit 0
+            ;;
+    esac
+    log "FAIL manifest check for $src: $error"
+    send_telegram "\`[FAIL]\` Could not check the registry manifest for \`$src\`. See the updater log."
+    exit 1
+}
+
 BUILD_MIN=0
 acquire_image() {
     local tag="$1"
@@ -354,6 +373,16 @@ IS_SECURITY=$(is_security_upgrade "$RELEASE_BODY")
 IS_DATABASE=$(is_database_upgrade "$RELEASE_BODY")
 log "INFO release flags security=$IS_SECURITY database=$IS_DATABASE"
 
+if [[ "$IS_SECURITY" == "true" && "$IS_DATABASE" != "true" ]]; then
+    log "SECURITY release noted"
+    send_telegram "\`[SECURITY]\` Release \`$LATEST\` flagged \`SECURITY_UPGRADE: TRUE\`. \
+Will apply at the next epoch-safe window."
+fi
+
+if [[ "$BUILD_MODE" == pull && -n "$IMAGE_REGISTRY" ]]; then
+    check_pull_manifest "$LATEST"
+fi
+
 if [[ "$IS_DATABASE" == "true" ]]; then
     log "DATABASE_UPGRADE detected for $LATEST; staging (not auto-applying)"
     acquire_image "$LATEST" || exit 1
@@ -363,12 +392,6 @@ if [[ "$IS_DATABASE" == "true" ]]; then
 Read the release notes for config-breaking changes, then apply with: \
 \`sudo /opt/near-city-nodes/update-near.sh apply-staged\`"
     exit 0
-fi
-
-if [[ "$IS_SECURITY" == "true" ]]; then
-    log "SECURITY release noted"
-    send_telegram "\`[SECURITY]\` Release \`$LATEST\` flagged \`SECURITY_UPGRADE: TRUE\`. \
-Will apply at the next epoch-safe window."
 fi
 
 send_telegram "\`[UPDATE]\` Available: \`$CURRENT\` -> \`$LATEST\`. Checking epoch safety."
