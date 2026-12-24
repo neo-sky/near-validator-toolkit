@@ -1,5 +1,6 @@
 {
   "max_loaded_contracts": 32,
+  "contract_cache_max_size": 10737418240,
   "genesis_file": "genesis.json",
   "genesis_records_file": null,
   "validator_key_file": "validator_key.json",
